@@ -1,0 +1,40 @@
+Reproduction instructions
+1. Open your assigned live chart in an authenticated browser session.
+2. Open Developer Tools > Console and run the JavaScript below.
+3. Open the downloaded exact_revenue.png and transcribe the digits alongside each date as whole-dollar integers. Compare each transcription with the image.
+4. Save report.json with the assignment ID shown on the chart and a values object mapping D01 through D12 to the integers. Do not publish session information.
+
+(async () => {
+  const buttons = [...document.querySelectorAll("#dates button")];
+  if (buttons.length !== 12) throw new Error("Expected 12 dates");
+  const canvas = document.createElement("canvas");
+  canvas.width = 800;
+  canvas.height = 1260;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = "black";
+  ctx.font = "bold 26px Arial";
+  ctx.fillText("Exact Revenue - D01 to D12", 20, 35);
+  for (const [i, button] of buttons.entries()) {
+    const date = button.textContent.trim();
+    button.click();
+    await new Promise(r => setTimeout(r, 500));
+    const tooltip = document.querySelector("#tooltip");
+    const img = tooltip.querySelector("img");
+    if (!img || !tooltip.textContent.includes(date)) throw new Error("Missing tooltip for " + date);
+    await img.decode();
+    const y = 60 + i * 100;
+    ctx.fillStyle = i % 2 ? "#eeeeee" : "white";
+    ctx.fillRect(0, y, 800, 100);
+    ctx.fillStyle = "black";
+    ctx.fillText(date, 20, y + 55);
+    const scale = Math.min(600 / img.naturalWidth, 85 / img.naturalHeight);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 140, y + 5, img.naturalWidth * scale, img.naturalHeight * scale);
+  }
+  const link = document.createElement("a");
+  link.download = "exact_revenue.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+})();
